@@ -145,7 +145,9 @@ Proven on DDEV, Docker Compose, Podman and Kubernetes, through the runtime menu'
   - Home Assistant shut itself down in 1.12 to 1.26 s, and its own exit code came back ("Home Assistant stopped (exit code 0).");
   - after it, the recorder's database passed `PRAGMA integrity_check`, its last run had been closed by Home Assistant itself (`closed_incorrect` 0), and no `-wal` was left;
   - at the next start, Home Assistant found nothing to say about the last shutdown.
-- **The window off DDEV.** On Docker Compose, Podman and Kubernetes the core's web container starts the app's server under `runuser`, which ends the container 2 seconds after a stop ("Session terminated, killing shell... ...killed.", webship/workspace#983). Home Assistant's shutdown fits in it: 1.12 to 1.16 s on those three. On DDEV the app's service has an init, and nothing is cut.
+- **The window off DDEV.** On DDEV the app's service has an init, and nothing is cut. On Docker Compose, Podman and Kubernetes the core's web container starts the app's server under `runuser`, which ends the container 2 seconds after a stop ("Session terminated, killing shell... ...killed."). Home Assistant's own shutdown took 1.12 to 1.16 s on those three.
+
+**Off DDEV, until [webship/workspace#983](https://github.com/webship/workspace/issues/983) is fixed, a stop gives Home Assistant 2 seconds.** It is usually done in about 1.2 s. A stop during its start, or under load, can take longer, and then its recorder's session is cut: at its next start Home Assistant says "The system could not validate that the sqlite3 database … was shutdown cleanly" and "Ended unfinished session". The database itself stays whole (`PRAGMA integrity_check`: ok), but the last states before the stop can be missing from its history. Seen in a review: a stop 12 s after a restart was killed 2 s after it.
 
 ### Its configuration and its backups
 
@@ -166,6 +168,11 @@ and a file copied while it is written can hold half of a change. So the plugin d
   1. It checks the backup: a tar that holds its `backup.json`, then, by the app's script in its container, the whole backup read (its `homeassistant.tar.gz` to its end, with gzip's own check), not protected by a password, and of a release not newer than the app's (Home Assistant restores a backup of its own release or an older one). A backup that is not leaves everything as it was.
   2. It uploads it to the app's backups, as the Backups page does, and asks Home Assistant to restore it with its database. Home Assistant restarts to restore it (serve.sh starts it again), reads the whole backup into a folder of its own first, then puts it in place of `config/`, but for `config/backups/`, and starts on it. A backup it cannot read leaves `config/` as it was.
   3. Once the app answers and its owner signs in, the uploaded copy is taken out of its backups again.
+
+**After a restore** Home Assistant says once that it "could not validate that the sqlite3 database … was shutdown
+cleanly", and ends the session the backup holds ("Ended unfinished session"). Its backups are taken from the running
+app, its recorder's session open: that is its own restore at work, not a damaged database (`PRAGMA integrity_check`
+stays ok).
 
 A name ending in `.gz` (the safety dump the core takes before a remove or a clone asks for a `.sql.gz`) gets the same
 backup, gzipped: the plugin's import reads both, under any name.
