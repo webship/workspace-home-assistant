@@ -1,0 +1,11 @@
+# The Home Assistant plugin's settings: core/config/plugin.home-assistant.settings.yml, made by `plugins.sh --install
+# home-assistant` from this template and never overwritten. The builder reads them each time it makes an app.
+home_assistant:
+  # The demo integration gives an app lights, switches, sensors, a lock, covers and more, without hardware: the
+  # devices the step pack's scenarios turn on and off. "off" makes an app with no devices but the ones added to it.
+  # (In an app: the line demo: in config/configuration.yaml, which the builder writes at its first start.)
+  demo: "on"
+  # Home Assistant's analytics send what an app runs to its makers once a day. The apps the builder makes keep them
+  # off: no call out of a test workspace. "on" turns on its basic analytics at the onboarding. (In an app: Settings,
+  # System, Analytics.)
+  analytics: "off"

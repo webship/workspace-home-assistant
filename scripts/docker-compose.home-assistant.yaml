@@ -1,0 +1,44 @@
+# The Home Assistant app of this project: its official image, pinned by digest in .env, served at the project's address.
+# It runs as the project's user, without the image's own supervisor (s6): ../.webship-home-assistant/serve.sh runs it
+# from ../config, its configuration folder, and starts it again when it asks for a restart (exit code 100), as s6 does;
+# a crash brings the container back (restart: on-failure), and an init passes a stop on to it. Its files are the
+# project's own, which the row's Backup archives with the project. DDEV's own db is omitted: the app's database is its
+# own (the recorder's SQLite in ../config), which the plugin's database hook backs up and restores with Home
+# Assistant's own backups. The project's web container keeps the mail catcher (web:1025). Written by the Home Assistant
+# builder of the workspace (the plugin's docker-compose.home-assistant.yaml); build again rather than editing by hand.
+services:
+  web:
+    environment:
+      - HTTP_EXPOSE=8093:80,8025:8025
+      - HTTPS_EXPOSE=8457:80,8026:8025
+  home-assistant:
+    image: "${HOME_ASSISTANT_IMAGE}"
+    container_name: ddev-${DDEV_SITENAME}-home-assistant
+    user: "${DDEV_UID}:${DDEV_GID}"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    restart: on-failure
+    init: true
+    expose:
+      - "8123"
+    # Without the image's s6 (/init): the builder's serve.sh, as the project's user, from the start.
+    entrypoint: []
+    command: ["sh", "/var/www/html/.webship-home-assistant/serve.sh"]
+    working_dir: /var/www/html
+    # The project's folder where the web container has it on every runtime: the configuration in
+    # /var/www/html/config, and the builder's scripts in /var/www/html/.webship-home-assistant.
+    volumes:
+      - ${DDEV_APPROOT}:/var/www/html
+    environment:
+      VIRTUAL_HOST: ${DDEV_HOSTNAME}
+      HTTP_EXPOSE: "80:8123"
+      HTTPS_EXPOSE: "443:8123"
+      TZ: Etc/UTC
+    # Ready once it serves its pages (its first start writes its configuration and its database: a minute or less).
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8123/manifest.json"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 300s
