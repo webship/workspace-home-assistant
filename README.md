@@ -129,7 +129,7 @@ The builder works in this order:
    - `demo:`, the demo integration, as the plugin's settings say (on by default).
 5. With `--add-users`, it does the app's onboarding: its owner, the core configuration as the app has it, analytics as the settings say, the integration step. On DDEV it then keeps the builder's HTTP configuration where the app's release keeps it (see below). Then it checks the app: it runs, its owner signs in, and the demo's devices are in.
 
-**The HTTP configuration on 2026.11.** Home Assistant 2026.11 keeps its HTTP configuration in a store of its own, set in its pages. It takes `http:` from `configuration.yaml` once, at its first start, as a configuration on trial: the app asks its owner to keep it, and goes back to its own defaults after 5 minutes when nobody does (it restarts on them, and DDEV's router gets "400: Bad Request"). It reads `http:` from `configuration.yaml` no more after that, and lists the lines as a repair. So on DDEV the builder's onboarding keeps the trial, as the app's own dialog does (`http/config/promote`), takes its `http:` lines out of `configuration.yaml`, and restarts the app on its store. Built without `--add-users`, the app asks its owner after the onboarding on its first page; `cmd-tools-add-users.sh <name> homeassistant` keeps it too, and puts it back when its 5 minutes went by. 2026.5 takes `http:` from `configuration.yaml`, where the lines stay.
+**The HTTP configuration on 2026.11.** Home Assistant 2026.11 keeps its HTTP configuration in a store of its own, set in its pages. It takes `http:` from `configuration.yaml` once, at its first start, as a configuration on trial: the app asks its owner to keep it, and goes back to its own defaults after 5 minutes when nobody does (it restarts on them, and DDEV's router gets "400: Bad Request"). It reads `http:` from `configuration.yaml` no more after that, and lists the lines as a repair ("The HTTP YAML configuration is deprecated", then "HTTP YAML configuration is ignored after migration"). So on DDEV the builder's onboarding keeps the trial, as the app's own dialog does (`http/config/promote`), takes its `http:` lines out of `configuration.yaml`, and restarts the app on its store. Built without `--add-users`, the app asks its owner after the onboarding on its first page; `cmd-tools-add-users.sh <name> homeassistant` keeps it too, and puts it back when its 5 minutes went by. 2026.5 takes `http:` from `configuration.yaml`, where the lines stay.
 
 ### Its restarts and its stop
 
@@ -138,14 +138,14 @@ Home Assistant's image starts it through s6, as root, and s6 starts it again whe
 - **A stop.** A stop from the runtime (the row's Stop, `ddev stop`, a pod deleted) is passed on to Home Assistant once, with TERM, and serve.sh waits for it. Home Assistant shuts down as it does under s6, its recorder closing the database, and its own exit code passes out.
 - **Anything else.** Any other end of Home Assistant ends the container, with its exit code. On DDEV a crash brings the container back (`restart: on-failure`), and an init passes the stop on to serve.sh (`init: true`).
 
-Proven on DDEV and Docker Compose, through the runtime menu's own verbs:
-- **Home Assistant's own restart** (`homeassistant.restart`, through its API): it went down and was running again 6.3 to 6.6 s after the request, and its log said once "Home Assistant asked for a restart (exit code 100): it starts again." The restore of a backup restarts it twice, and both held.
+Proven on DDEV, Docker Compose, Podman and Kubernetes, through the runtime menu's own verbs:
+- **Home Assistant's own restart** (`homeassistant.restart`, through its API): it went down and was running again 6.2 to 6.8 s after the request, and its log said once "Home Assistant asked for a restart (exit code 100): it starts again." The restore of a backup restarts it twice, and both held.
 - **A stop** (`runtime-verb.sh stop`, the menu's Stop):
   - serve.sh passed it on once ("Home Assistant is asked to stop: it shuts down.");
-  - Home Assistant shut itself down in 1.15 to 1.26 s, and its own exit code came back ("Home Assistant stopped (exit code 0).");
+  - Home Assistant shut itself down in 1.12 to 1.26 s, and its own exit code came back ("Home Assistant stopped (exit code 0).");
   - after it, the recorder's database passed `PRAGMA integrity_check`, its last run had been closed by Home Assistant itself (`closed_incorrect` 0), and no `-wal` was left;
   - at the next start, Home Assistant found nothing to say about the last shutdown.
-- **The window off DDEV.** On Docker Compose, Podman and Kubernetes the core's web container starts the app's server under `runuser`, which ends the container 2 seconds after a stop ("Session terminated, killing shell... ...killed.", webship/workspace#983). Home Assistant's shutdown fits in it: 1.15 s on Docker Compose. On DDEV the app's service has an init, and nothing is cut.
+- **The window off DDEV.** On Docker Compose, Podman and Kubernetes the core's web container starts the app's server under `runuser`, which ends the container 2 seconds after a stop ("Session terminated, killing shell... ...killed.", webship/workspace#983). Home Assistant's shutdown fits in it: 1.12 to 1.16 s on those three. On DDEV the app's service has an init, and nothing is cut.
 
 ### Its configuration and its backups
 
@@ -178,7 +178,7 @@ bash ~/workspace/core/scripts/runtime-verb.sh export-db --file=../home-before.ta
 bash ~/workspace/core/scripts/runtime-verb.sh import-db --file=../home-before.tar
 ```
 
-Proven on DDEV and Docker Compose, with the row's own actions:
+Proven with the row's own actions: the Backup and the Import on all four runtimes, the Restore from the backups list on DDEV and Docker Compose:
 - **Backup:**
   - the archive held `config/`, `home-assistant_v2.db` with its `-wal` and `-shm` among it;
   - the plugin's backup beside it (1.4 MB: `backup.json` and `homeassistant.tar.gz`) held the automation the app had;
@@ -188,6 +188,7 @@ Proven on DDEV and Docker Compose, with the row's own actions:
   - an automation was added after a Backup, and a second Backup taken;
   - the backup beside the second archive was then made the first Backup's, so the archive's own `automations.yaml` held both automations and the backup beside it one;
   - after the row's Remove, the Restore of the second archive from the backups list ended with the backup's one automation.
+- **Across the lines** (DDEV): a 2026.11.3 backup is refused by a 2026.5.4 app ("…is a backup of Home Assistant 2026.11.3, newer than this app's 2026.5.4: an app restores a backup of its own release or an older one."), which keeps its configuration. A 2026.5.4 backup goes into a 2026.11.3 app: Home Assistant restores it and migrates it as it starts, takes the `http:` lines it brings on trial, and the restore keeps them in its store and takes them out of `configuration.yaml`.
 
 ### Its settings: the demo and analytics
 
@@ -235,7 +236,20 @@ The commands are the same on every runtime. The builder speaks DDEV's verbs, and
 - the app's image is the stack, without its s6 (`ENTRYPOINT []`): the runtime's own start runs as it is;
 - the web container runs the builder's serve.sh as the host user, its configuration in the project's `config/`.
 
-PROOF-RUNTIMES
+| Runtime | The address of the app | Where the configuration is | Proven with this builder |
+| --- | --- | --- | --- |
+| DDEV (the default) | `https://<name>.ddev.site` | `<project>/config` (the app's `/var/www/html/config`) | Built and served in 29 to 34 s with the image already pulled, the app a service of the project and DDEV's db omitted; its onboarding and owner made by the builder, the HTTP configuration kept in the app's store and its lines taken out of `configuration.yaml`; its first page and its API answered through DDEV's router, the files the project's user's; Home Assistant's own restart, a stop and the database after it (see [Its restarts and its stop](#its-restarts-and-its-stop)); the row's Backup and Import, and the Restore from the backups list (see [Its configuration and its backups](#its-configuration-and-its-backups)); the testing setup from npm (home-assistant-steps 2.0.0, webship-js 2.0.20) and its first feature (3 scenarios, 17 steps), twice; the skill's five examples (10 scenarios, 62 steps) |
+| Docker Compose (`--runtime docker`) | `http://127.0.0.1:<port>`, a free port kept in `compose.yaml` | `<project>/config` (in the web container: `/var/www/html/config`) | Built in 13 to 17 s, the web image built on the app's; the same checks, with no `http:` lines and Home Assistant's own HTTP configuration; its own restart and a stop; the row's menu with Export, Import and Backup, the same Backup and Import, and the Restore from the backups list; the testing setup and its first feature, twice; the skill's five examples |
+| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | `<project>/config` | Built in 7 min 31 s, the image taken into Podman's own storage on that first build; the same checks; its own restart and a stop; the row's menu with Export, Import and Backup, and the same Backup and Import |
+| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | `<project>/config` too: the web pod mounts the project's folder by hostPath (see below) | On kind: built in 6 min 13 s (the web image built by Docker on the app's image and loaded into the node), served at the node's address; the same checks; its own restart and a stop, the pod's log read through the cluster; the row's menu with Export, Import and Backup, and the same Backup and Import; the recorder's database the app wrote in its pod read from the project's folder on this machine; the testing setup on the cluster and its first feature, twice |
+
+**On Kubernetes the configuration is in the project too.** The web pod mounts the project's folder at `/var/www/html`
+by hostPath, and the app's configuration is its `config/`. The workspace's kind cluster has `/home` mounted into its
+node at the same path (and the workspace's root when it lives elsewhere), so the hostPath is the project's folder on
+this machine: the database the app writes in its pod is `<project>/config/home-assistant_v2.db` here, and the row's
+Backup archives it, as on the other runtimes. On a cluster of your own (`WORKSPACE_KUBE_CONTEXT`), the hostPath is a
+folder of the node the pod runs on: the configuration is in this machine's project only when that node sees this
+machine's folder at the same path.
 
 A project of the builder is known by DDEV's file on DDEV and by its claim on another runtime. So the testing setup, the Users tools, the database hook and the dashboard's row work the same on each. Lando and Docksal are runtimes of the workspace too, not proven with this builder yet: it says so and stops, before anything is made.
 
