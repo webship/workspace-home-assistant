@@ -1,6 +1,6 @@
 {
   "name": "@webship.co/workspace-home-assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Home Assistant for Webship Workspace: the builder (`cmd-home-assistant-project.sh`) in every sites folder, which runs Home Assistant, the open-source home automation platform, from its official image pinned by digest (2026.11.3, or 2026.5.4 with --release) in a container of its own, its configuration in the project's config/ folder, as the project's user without the image's s6, started again when it asks for a restart (DDEV by default, or Docker Compose, Podman or Kubernetes with --runtime). Its first start writes its configuration with the demo integration (a setting), its onboarding done by the builder through the app's own API (the owner from the plugin's users list, never printed; analytics off, a setting), its configuration and database backed up and restored with Home Assistant's own backups through the core's database hook (checked before a restore), the Home Assistant step pack wired into the testing setup of such an app, and its AI items in their folders: two agents, a skill, a command and two prompts for building and testing Home Assistant apps.",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
