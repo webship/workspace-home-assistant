@@ -1,0 +1,11 @@
+{
+  "--install --add-users` from a sites folder": "--install --add-users` من مجلد مواقع",
+  "-db.tar: the whole": "-db.tar: كامل",
+  "(dev, test, sandboxes, demos): Home Assistant 2026.11.3 pinned by digest (`--release 2026.5.4` for the line six months before), at https://": "(dev, test, sandboxes, demos): Home Assistant 2026.11.3 مثبّتًا بـ digest (`--release 2026.5.4` للإصدار الذي سبقه بستة أشهر)، على https://",
+  "` sets up webship-js with the step pack @webship-js/home-assistant-steps on such an app: its steps sign in to \"the smart": "` يُعدّ webship-js مع حزمة الخطوات @webship-js/home-assistant-steps على تطبيق كهذا: خطواتها تسجّل الدخول إلى \"the smart",
+  "`bash cmd-tools-testing.sh": "`bash cmd-tools-testing.sh",
+  "and passes a stop on to it so that it closes its database. Its first start writes its configuration in the project's": "ويمرّر إليه أمر الإيقاف كي يغلق قاعدة بياناته. يكتب أول تشغيل له إعداداته في مجلد المشروع",
+  "from its official image in a container of its own, with `bash cmd-home-assistant-project.sh": "من صورته الرسمية في حاوية خاصة به، بالأمر `bash cmd-home-assistant-project.sh",
+  "The row's Backup archives the project; beside the archive the plugin writes one of Home Assistant's own backups (": "يؤرشف زر النسخ الاحتياطي في الصف المشروع؛ وتكتب الإضافة بجانب الأرشيف إحدى نسخ Home Assistant الاحتياطية الخاصة (",
+  "Home Assistant": "Home Assistant"
+}
