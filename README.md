@@ -2,6 +2,10 @@
 
 # @webship.co/workspace-home-assistant
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-home-assistant) · [GitHub](https://github.com/webship/workspace-home-assistant) · [Issues](https://github.com/webship/workspace-home-assistant/issues) · [Releases](https://github.com/webship/workspace-home-assistant/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/home-assistant) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 Home Assistant for the [Webship Workspace](https://github.com/webship/workspace) dashboard. It brings:
 
 - a builder that runs Home Assistant, the open-source home automation platform, from its official image in a container of its own, and does its first run;
@@ -18,7 +22,7 @@ The workspace is container-based (DDEV by default). An app is a row like any oth
 
 The builder builds on DDEV by default, and with `--runtime` on Docker Compose, Podman or a Kubernetes cluster: see [Runtimes](#runtimes). It needs Webship Workspace 1.0.42 or newer, the core with the database hook (webship/workspace#937), and says so on an older one before it makes anything.
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
@@ -27,6 +31,8 @@ bash core/scripts/plugins.sh --activate home-assistant --with-needs    # plugins
 bash core/scripts/plugins.sh --install home-assistant                  # the builder, functions, args, AI items, its settings file
 bash core/scripts/plugins.sh --configure home-assistant                # its settings: the demo, analytics
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require home-assistant --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page. `--install` is idempotent.
 `--uninstall` removes what it placed; an AI item you edited stays.
@@ -97,6 +103,18 @@ project are named `homeassistant` (a bash function takes no dash): `cmd-tools-ad
 | Accounts | WP-CLI | The app's own onboarding: its owner, through the calls its onboarding pages make |
 | Backup and Restore | DDEV's `export-db` and `import-db` | The plugin's database hook: Home Assistant's own backups, checked before Home Assistant's own restore puts one back |
 | Testing | The WordPress pack | The Home Assistant pack, which turns devices on and off from their details and tiles, and waits on the app's own state |
+
+## Users and roles
+
+The accounts the plugin makes on a site, the ones a scenario signs in as, each with a real role of Home Assistant (the build makes them with its own tools).
+
+| User | Role in Home Assistant | What they can do |
+| --- | --- | --- |
+| `admin` | owner (administrator) | Everything |
+
+More roles: planned (`user`).
+
+Roles as Home Assistant documents them: https://www.home-assistant.io/docs/configuration/user-configuration/
 
 ## The commands
 
